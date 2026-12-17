@@ -1,4 +1,4 @@
-﻿name: Build Aseprite
+name: Build Aseprite
 on:
   workflow_dispatch:
 
@@ -47,9 +47,11 @@ jobs:
       - name: Download & Extract Skia
         shell: powershell
         run: |
-          Invoke-WebRequest -Uri "https://github.com/aseprite/skia/releases/download/m102-861e4743af/Skia-Windows-Release-x64.zip" -OutFile "skia.zip" -UseBasicParsing
+          Invoke-WebRequest -Uri "https://github.com/aseprite/skia/releases/download/m124-08a5439a6b/Skia-Windows-Release-x64.zip" -OutFile "skia.zip" -UseBasicParsing
           mkdir skia -Force
           Expand-Archive -Force "skia.zip" "skia"
+          $icu = "$env:GITHUB_WORKSPACE\skia\third_party\externals\icu\flutter\icudtl.dat"
+          if (-not (Test-Path $icu)) { Write-Error "Missing Skia ICU data: $icu"; exit 1 }
           Write-Host "Skia extracted successfully"
 
       - name: Initialize MSVC Environment
@@ -72,6 +74,7 @@ jobs:
             -DENABLE_UPDATER=OFF `
             -DENABLE_TESTS=OFF `
             "$abs_src"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Write-Host "CMake configuration completed"
 
       - name: Compile with Ninja
